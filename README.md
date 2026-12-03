@@ -40,3 +40,7 @@ App web instalable (PWA) para practicar respiración lenta guiada.
 - *Comparing the Effects of Square, 4-7-8, and 6 Breaths-per-Minute Breathing.* Appl Psychophysiol Biofeedback 2025. [PubMed 39864026](https://pubmed.ncbi.nlm.nih.gov/39864026/)
 
 Esta app es una ayuda para practicar; no sustituye el consejo médico.
+
+## Seguridad
+
+`index.html` incluye una Content Security Policy: el navegador solo ejecuta scripts, estilos e imágenes que vienen de esta misma web y bloquea cualquier código externo o inyectado. Si algún día añades una librería externa, tendrás que permitir su dominio en esa etiqueta (y conviene usar el atributo `integrity`).

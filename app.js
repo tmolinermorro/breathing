@@ -134,12 +134,13 @@ function renderCustom() {
     const el = document.createElement('div');
     el.className = 'stepper';
     el.innerHTML = `
-      <div class="name"><span class="dot" style="background:var(${PHASES[i].color})"></span>${f.name}</div>
+      <div class="name"><span class="dot"></span>${f.name}</div>
       <div class="ctrl">
         <button aria-label="Restar medio segundo a ${f.name}">−</button>
         <span class="val">${fmtNum(custom[i])}<small> s</small></span>
         <button aria-label="Sumar medio segundo a ${f.name}">+</button>
       </div>`;
+    el.querySelector('.dot').style.background = `var(${PHASES[i].color})`; // CSSOM: permitido por la CSP
     const [minus, plus] = el.querySelectorAll('button');
     minus.addEventListener('click', () => changeCustom(i, -0.5));
     plus.addEventListener('click', () => changeCustom(i, 0.5));
