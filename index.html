@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Respira lento</title>
+  <meta name="description" content="Respiración lenta guiada: resonancia 5:5, 5,5:5,5, espiración larga 4:6 y patrones personalizados.">
+  <meta name="theme-color" content="#0f1b2d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Respira lento">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- INICIO -->
+  <main id="view-home" class="view active">
+    <header class="top">
+      <h1>Respira lento</h1>
+      <p class="sub">Respiración lenta guiada</p>
+    </header>
+
+    <section class="settings card">
+      <div class="row">
+        <span>Duración</span>
+        <div class="seg" id="durations">
+          <button data-min="3">3</button>
+          <button data-min="5">5</button>
+          <button data-min="10">10</button>
+          <button data-min="15">15</button>
+          <button data-min="20">20</button>
+        </div>
+        <span class="unit">min</span>
+      </div>
+      <div class="row toggles">
+        <label class="toggle"><input type="checkbox" id="opt-sound"><span>Sonido</span></label>
+        <label class="toggle"><input type="checkbox" id="opt-vibrate"><span>Vibración</span></label>
+      </div>
+    </section>
+
+    <section id="presets" class="list"></section>
+
+    <section class="card custom" id="custom-card">
+      <div class="card-head">
+        <div>
+          <h2>Personalizada</h2>
+          <p class="meta" id="custom-meta"></p>
+        </div>
+        <button class="play" id="custom-play" aria-label="Empezar personalizada">▶</button>
+      </div>
+      <div class="steppers" id="custom-steppers"></div>
+    </section>
+
+    <nav class="bottom-links">
+      <button id="go-info">Cómo practicar</button>
+      <button id="go-history">Historial</button>
+      <button id="install-btn" hidden>Instalar app</button>
+    </nav>
+    <p class="ios-hint" id="ios-hint" hidden>Para instalarla en iPhone: botón <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>.</p>
+  </main>
+
+  <!-- SESIÓN -->
+  <main id="view-session" class="view">
+    <header class="session-top">
+      <button class="icon-btn" id="session-close" aria-label="Terminar">✕</button>
+      <div class="session-title">
+        <strong id="session-name"></strong>
+        <span id="session-pattern"></span>
+      </div>
+      <span class="icon-btn ghost"></span>
+    </header>
+
+    <div class="stage">
+      <div class="ring" id="ring">
+        <div class="guide"></div>
+        <div class="bubble" id="bubble"></div>
+        <div class="label">
+          <div id="phase-label">Prepárate</div>
+          <div id="phase-count" class="count"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress"><div id="progress-bar"></div></div>
+    <div class="session-info">
+      <span id="time-left">--:--</span>
+      <span id="cycles"></span>
+    </div>
+
+    <div class="session-controls">
+      <button class="btn" id="pause-btn">Pausa</button>
+    </div>
+  </main>
+
+  <!-- FIN -->
+  <main id="view-done" class="view">
+    <div class="done">
+      <div class="done-icon">✓</div>
+      <h2>Sesión completada</h2>
+      <p id="done-summary"></p>
+      <button class="btn primary" id="done-back">Volver</button>
+    </div>
+  </main>
+
+  <!-- INFO -->
+  <main id="view-info" class="view">
+    <header class="session-top">
+      <button class="icon-btn" data-back aria-label="Volver">←</button>
+      <div class="session-title"><strong>Cómo practicar</strong></div>
+      <span class="icon-btn ghost"></span>
+    </header>
+    <article class="info">
+      <h3>Base: respiración diafragmática</h3>
+      <ul>
+        <li>Sentada o tumbada, una mano en el abdomen y otra en el pecho.</li>
+        <li>Inspira por la nariz llevando el aire al abdomen; el pecho y las costillas bajas se mueven poco.</li>
+        <li>Espira suave, sin forzar, también por la nariz si te resulta cómodo.</li>
+      </ul>
+
+      <h3>Los patrones</h3>
+      <ul>
+        <li><b>Resonancia 5:5</b> — 6 respiraciones/min. Es el ritmo más asociado con el máximo efecto sobre la variabilidad de la frecuencia cardíaca y el barorreflejo.</li>
+        <li><b>Resonancia 5,5:5,5</b> — unas 5,5 respiraciones/min; en un estudio dio algo más de variabilidad cardíaca que 6/min.</li>
+        <li><b>Espiración larga 4:6</b> — 6 respiraciones/min con la espiración más larga. Diferencias pequeñas frente a 5:5; usa la que te resulte más cómoda.</li>
+        <li><b>4-7-8 y cuadrada</b> — populares, pero en una comparación directa 6/min aumentó más la variabilidad cardíaca.</li>
+        <li><b>Personalizada</b> — elige inspiración, apnea, espiración y apnea.</li>
+      </ul>
+
+      <h3>Consejos</h3>
+      <ul>
+        <li>Respira con volumen moderado, sin llenarte del todo. Si notas mareo u hormigueo, toma menos aire o para.</li>
+        <li>Empieza con 5–10 minutos al día; la constancia importa más que la duración.</li>
+        <li>Los estudios son en personas sanas. Si tienes una enfermedad respiratoria o cardíaca, consulta antes con tu médico. Evita las apneas largas si estás embarazada o tienes problemas cardíacos.</li>
+      </ul>
+
+      <h3>Fuentes</h3>
+      <ul class="sources">
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/29209423/" target="_blank" rel="noopener">Russo et al. 2017 — The physiological effects of slow breathing in the healthy human (Breathe)</a></li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/30245619/" target="_blank" rel="noopener">Zaccaro et al. 2018 — Revisión sistemática sobre respiración lenta</a></li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/24380741/" target="_blank" rel="noopener">Lin et al. 2014 — 5,5 resp/min con proporción 5:5</a></li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/39864026/" target="_blank" rel="noopener">2025 — Cuadrada vs 4-7-8 vs 6 resp/min</a></li>
+      </ul>
+      <p class="disclaimer">Esta app es una ayuda para practicar; no sustituye el consejo médico.</p>
+    </article>
+  </main>
+
+  <!-- HISTORIAL -->
+  <main id="view-history" class="view">
+    <header class="session-top">
+      <button class="icon-btn" data-back aria-label="Volver">←</button>
+      <div class="session-title"><strong>Historial</strong></div>
+      <span class="icon-btn ghost"></span>
+    </header>
+    <section class="stats" id="stats"></section>
+    <ul class="history" id="history-list"></ul>
+    <button class="btn small danger" id="clear-history">Borrar historial</button>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
