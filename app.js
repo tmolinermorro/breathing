@@ -114,7 +114,11 @@ function renderSettings() {
     b.classList.toggle('on', Number(b.dataset.min) === settings.minutes);
   });
   $('#opt-sound').checked = settings.sound;
-  $('#opt-vibrate').checked = settings.vibrate;
+  $('#opt-vibrate').checked = settings.vibrate && canVibrate;
+  if (!canVibrate) {
+    $('#opt-vibrate').disabled = true;
+    $('#opt-vibrate').nextElementSibling.textContent = 'Vibración (no disponible aquí)';
+  }
 }
 
 document.querySelectorAll('#durations button').forEach((b) => {
@@ -186,8 +190,24 @@ function tone(freq, duration = 0.45, delay = 0, volume = 0.18) {
   osc.stop(t0 + duration + 0.05);
 }
 
+const canVibrate = typeof navigator.vibrate === 'function';
+
 function buzz(pattern) {
-  if (settings.vibrate && navigator.vibrate) navigator.vibrate(pattern);
+  if (settings.vibrate && canVibrate) navigator.vibrate(pattern);
+}
+
+// Vibración continua durante `ms` milisegundos. Chrome limita cada tramo a 10 s,
+// así que una fase larga se divide en tramos de 10 s seguidos, sin pausa entre ellos.
+function vibrateFor(ms) {
+  if (!settings.vibrate || !canVibrate || ms <= 0) return;
+  const pattern = [];
+  for (let left = Math.round(ms); left > 0; left -= 10000) pattern.push(Math.min(left, 10000), 0);
+  pattern.pop();
+  navigator.vibrate(pattern);
+}
+
+function stopVibration() {
+  if (canVibrate) navigator.vibrate(0);
 }
 
 let wakeLock = null;
@@ -201,7 +221,13 @@ function releaseScreen() {
   wakeLock = null;
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && session && !session.paused) lockScreen();
+  if (!session || session.paused) return;
+  if (document.visibilityState === 'visible') {
+    lockScreen();
+    session.lastPhase = -1; // al volver, retoma la vibración de la fase en curso
+  } else {
+    stopVibration();
+  }
 });
 
 /* ================== Sesión ================== */
@@ -289,7 +315,11 @@ function tick() {
     $('#phase-label').textContent = ph.label;
     setPhaseColor(ph.color);
     tone(ph.tone);
-    buzz(idx === 0 ? 60 : idx === 2 ? [30, 60, 30] : 25);
+    // Inspirar y espirar: vibra todo el tiempo que dura la fase (lo que queda de ella).
+    // Apneas: sin vibración; el silencio marca que hay que mantener.
+    const remainingMs = (dur - (inCycle - acc)) * 1000;
+    if (idx === 0 || idx === 2) vibrateFor(remainingMs - 60);
+    else stopVibration();
   }
   $('#phase-count').textContent = Math.ceil(dur - (inCycle - acc));
 
@@ -307,6 +337,7 @@ function togglePause() {
     session.paused = false;
     session.pausedAt = null;
     $('#pause-btn').textContent = 'Pausa';
+    session.lastPhase = -1; // retoma sonido y vibración de la fase en curso
     ensureAudio();
     lockScreen();
     session.raf = requestAnimationFrame(tick);
@@ -317,6 +348,7 @@ function togglePause() {
     $('#pause-btn').textContent = 'Continuar';
     $('#phase-label').textContent = 'En pausa';
     $('#phase-count').textContent = '';
+    stopVibration();
     releaseScreen();
   }
 }
@@ -327,6 +359,7 @@ function finishSession(completed) {
   const practiced = Math.max(0, Math.min(session.total, elapsedSeconds()));
   const s = session;
   session = null;
+  stopVibration();
   releaseScreen();
 
   if (practiced >= 30) {

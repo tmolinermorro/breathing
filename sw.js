@@ -1,5 +1,5 @@
 // Service worker: guarda la app para que funcione sin conexión.
-const CACHE = 'respira-lento-v2';
+const CACHE = 'respira-lento-v3';
 const ASSETS = [
   './',
   './index.html',
