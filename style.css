@@ -14,6 +14,7 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
 
 html { background-color: var(--bg); }
 
@@ -60,6 +61,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .toggles { justify-content: flex-start; gap: 18px !important; }
 .toggle { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .toggle input { width: 20px; height: 20px; accent-color: var(--inhale); }
+#vib-level-row label { color: var(--muted); white-space: nowrap; }
+#vib-level { flex: 1; accent-color: var(--inhale); }
 
 .list { display: grid; gap: 10px; margin-top: 4px; }
 

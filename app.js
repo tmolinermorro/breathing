@@ -57,7 +57,7 @@ const store = {
   },
 };
 
-const settings = Object.assign({ minutes: 10, sound: true, vibrate: true }, store.get('settings', {}));
+const settings = Object.assign({ minutes: 10, sound: true, vibrate: true, vibLevel: 2 }, store.get('settings', {}));
 let custom = store.get('custom', [4, 2, 6, 2]);
 
 /* ================== Utilidades ================== */
@@ -115,6 +115,8 @@ function renderSettings() {
   });
   $('#opt-sound').checked = settings.sound;
   $('#opt-vibrate').checked = settings.vibrate && canVibrate;
+  $('#vib-level').value = settings.vibLevel;
+  $('#vib-level-row').hidden = !(settings.vibrate && canVibrate);
   if (!canVibrate) {
     $('#opt-vibrate').disabled = true;
     $('#opt-vibrate').nextElementSibling.textContent = 'Vibración (no disponible aquí)';
@@ -129,7 +131,19 @@ document.querySelectorAll('#durations button').forEach((b) => {
   });
 });
 $('#opt-sound').addEventListener('change', (e) => { settings.sound = e.target.checked; store.set('settings', settings); });
-$('#opt-vibrate').addEventListener('change', (e) => { settings.vibrate = e.target.checked; store.set('settings', settings); });
+$('#opt-vibrate').addEventListener('change', (e) => {
+  settings.vibrate = e.target.checked;
+  store.set('settings', settings);
+  $('#vib-level-row').hidden = !(settings.vibrate && canVibrate);
+});
+$('#vib-level').addEventListener('input', (e) => {
+  settings.vibLevel = Number(e.target.value);
+  store.set('settings', settings);
+});
+// Al soltar el control, una muestra: una inspiración y una espiración de 1,5 s.
+$('#vib-level').addEventListener('change', () => {
+  playVibration([...vibPulses(1500, true), 500, ...vibPulses(1500, false)]);
+});
 
 function renderCustom() {
   const wrap = $('#custom-steppers');
@@ -192,21 +206,59 @@ function tone(freq, duration = 0.45, delay = 0, volume = 0.18) {
 
 const canVibrate = typeof navigator.vibrate === 'function';
 
-function buzz(pattern) {
-  if (settings.vibrate && canVibrate) navigator.vibrate(pattern);
+/*
+ * Vibración suave.
+ * La API de vibración solo enciende o apaga el motor; no permite elegir la fuerza.
+ * Para que sea suave se vibra a pulsos muy cortos (cada 40 ms, el motor solo está
+ * encendido una fracción del tiempo): cuanto menor es esa fracción, más suave se nota.
+ * El "sentido" se marca cambiando esa fracción a lo largo de la fase:
+ *   inspirar → crece poco a poco (de casi nada a suave)
+ *   espirar  → se apaga poco a poco (de suave a casi nada)
+ */
+const VIB_PERIOD = 40;          // ms por pulso
+const VIB_CHUNK = 98;           // Chrome admite como mucho 99 valores por llamada
+const VIB_MIN_DUTY = 0.08;      // al principio de inspirar / final de espirar
+const vibMaxDuty = () => 0.14 + 0.07 * settings.vibLevel; // nivel 1..5 → 21 %..49 %
+let vibTimer = null;
+
+function vibPulses(ms, rising, skipMs = 0) {
+  const n = Math.floor(ms / VIB_PERIOD);
+  const maxDuty = vibMaxDuty();
+  const out = [];
+  for (let k = Math.floor(skipMs / VIB_PERIOD); k < n; k++) {
+    const e = ease(n > 1 ? k / (n - 1) : 1);
+    const duty = rising ? VIB_MIN_DUTY + (maxDuty - VIB_MIN_DUTY) * e : maxDuty - (maxDuty - VIB_MIN_DUTY) * e;
+    const on = Math.max(1, Math.round(VIB_PERIOD * duty));
+    out.push(on, VIB_PERIOD - on);
+  }
+  return out;
 }
 
-// Vibración continua durante `ms` milisegundos. Chrome limita cada tramo a 10 s,
-// así que una fase larga se divide en tramos de 10 s seguidos, sin pausa entre ellos.
-function vibrateFor(ms) {
-  if (!settings.vibrate || !canVibrate || ms <= 0) return;
-  const pattern = [];
-  for (let left = Math.round(ms); left > 0; left -= 10000) pattern.push(Math.min(left, 10000), 0);
-  pattern.pop();
-  navigator.vibrate(pattern);
+function softPulse(ms) {
+  const on = Math.round(VIB_PERIOD * vibMaxDuty());
+  const out = [];
+  for (let k = 0; k < Math.floor(ms / VIB_PERIOD); k++) out.push(on, VIB_PERIOD - on);
+  return out;
+}
+
+// Reproduce un patrón largo en tramos de 98 valores, encadenados con temporizadores.
+function playVibration(pattern) {
+  stopVibration();
+  if (!settings.vibrate || !canVibrate || !pattern.length) return;
+  let i = 0;
+  const step = () => {
+    if (i >= pattern.length) { vibTimer = null; return; }
+    const chunk = pattern.slice(i, i + VIB_CHUNK);
+    i += VIB_CHUNK;
+    navigator.vibrate(chunk);
+    vibTimer = setTimeout(step, chunk.reduce((a, b) => a + b, 0));
+  };
+  step();
 }
 
 function stopVibration() {
+  clearTimeout(vibTimer);
+  vibTimer = null;
   if (canVibrate) navigator.vibrate(0);
 }
 
@@ -315,11 +367,17 @@ function tick() {
     $('#phase-label').textContent = ph.label;
     setPhaseColor(ph.color);
     tone(ph.tone);
-    // Inspirar y espirar: vibra todo el tiempo que dura la fase (lo que queda de ella).
-    // Apneas: sin vibración; el silencio marca que hay que mantener.
-    const remainingMs = (dur - (inCycle - acc)) * 1000;
-    if (idx === 0 || idx === 2) vibrateFor(remainingMs - 60);
-    else stopVibration();
+    // Inspirar y espirar: vibración suave durante toda la fase, creciente al inspirar
+    // y decreciente al espirar. Apneas: sin vibración.
+    // Sin apnea entre medias, se deja 0,5 s de silencio al final de la fase.
+    if (idx === 0 || idx === 2) {
+      const nextIdx = [1, 2, 3, 0, 1, 2, 3].slice(idx).find((j) => session.phases[j] > 0);
+      const gapMs = nextIdx === 0 || nextIdx === 2 ? 500 : 60;
+      const vibMs = dur * 1000 - gapMs;
+      playVibration(vibPulses(vibMs, idx === 0, (inCycle - acc) * 1000));
+    } else {
+      stopVibration();
+    }
   }
   $('#phase-count').textContent = Math.ceil(dur - (inCycle - acc));
 
@@ -370,7 +428,7 @@ function finishSession(completed) {
 
   if (completed) {
     tone(523, 0.6, 0); tone(659, 0.6, 0.18); tone(784, 0.9, 0.36);
-    buzz([80, 80, 80, 80, 200]);
+    playVibration([...softPulse(240), 220, ...softPulse(240), 220, ...softPulse(400)]);
     $('#done-summary').textContent = `${s.name} · ${Math.round(practiced / 60)} min · ${s.cycles} ciclos`;
     viewStack.length = 0;
     viewStack.push('view-home');

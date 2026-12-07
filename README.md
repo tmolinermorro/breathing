@@ -18,7 +18,7 @@ App web instalable (PWA) para practicar respiración lenta guiada.
 - Círculo animado que crece al inspirar y se encoge al espirar, con cuenta atrás de cada fase.
 - Duración de 3, 5, 10, 15 o 20 minutos (se redondea a ciclos completos).
 - Sonido suave en cada cambio de fase.
-- Vibración continua mientras inspiras y mientras espiras; en las apneas no vibra. Funciona en Android (Chrome); Safari en iPhone no permite que las webs vibren.
+- Vibración suave durante cada inspiración (va creciendo) y cada espiración (se va apagando); en las apneas no vibra y, si no hay apneas, deja 0,5 s de silencio entre fases. Intensidad ajustable (1–5). Como la API de vibración solo enciende o apaga el motor, la suavidad se consigue con pulsos muy cortos. Funciona en Android (Chrome); Safari en iPhone no permite que las webs vibren.
 - Mantiene la pantalla encendida durante la sesión.
 - Historial con minutos de la semana, racha de días y total.
 - Funciona sin conexión una vez instalada.
